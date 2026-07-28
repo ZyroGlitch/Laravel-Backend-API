@@ -4,9 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Models\Posts;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Gate;
 
-class PostsController extends Controller
+class PostsController extends Controller implements HasMiddleware
 {
+    public static function middleware()
+    {
+        return [
+            new Middleware('auth:sanctum', except: ['index', 'show'])
+        ];
+    }
+
     public function index()
     {
         return Posts::all();
@@ -22,7 +32,9 @@ class PostsController extends Controller
         // return 'Data Validation Success';
 
         // Save Data to the model -> database
-        $post = Posts::create($data);
+        // $post = Posts::create($data);
+
+        $post = $request->user()->posts()->create($data);
 
         return ['store_post' => $post];
     }
@@ -47,6 +59,9 @@ class PostsController extends Controller
         ]);
 
         $post = Posts::findOrFail($post_id);
+
+        Gate::authorize('modify', $post);
+
         $post->update($data);
 
         return $post;
@@ -55,6 +70,9 @@ class PostsController extends Controller
     public function delete(int $post_id)
     {
         $post = Posts::findOrFail($post_id);
+
+        Gate::authorize('modify', $post);
+
         $post->delete();
 
         return "Post ID #{$post_id} deleted successfully!";
